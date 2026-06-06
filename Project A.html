@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Synth World of The Ego</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Space+Mono:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --void:#04040a;
+  --surface:#0c0c14;
+  --surface2:#12121e;
+  --green:#00ff88;
+  --green-dim:#00ff8833;
+  --green-muted:#00ff8811;
+  --cyan:#00d4ff;
+  --cyan-dim:#00d4ff22;
+  --gold:#c9a96e;
+  --gold-dim:#c9a96e33;
+  --red:#ff4455;
+  --text:#c8d8c8;
+  --text-dim:#4a5a4a;
+  --text-muted:#2a3a2a;
+  --border:#00ff8818;
+  --mono:'Share Tech Mono',monospace;
+  --serif:'Cormorant Garamond',serif;
+  --space:'Space Mono',monospace;
+}
+
+html{scroll-behavior:smooth}
+body{
+  background:var(--void);color:var(--text);
+  font-family:var(--mono);
+  min-height:100vh;overflow-x:hidden;
+  cursor:crosshair;
+}
+
+/* SCANLINES */
+body::before{
+  content:'';position:fixed;inset:0;z-index:1000;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.08) 2px,rgba(0,0,0,.08) 4px);
+}
+
+/* NOISE overlay */
+body::after{
+  content:'';position:fixed;inset:0;z-index:999;pointer-events:none;opacity:.03;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* BOOT SCREEN */
+#boot{
+  position:fixed;inset:0;z-index:500;background:var(--void);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2rem;
+}
+.boot-line{
+  font-family:var(--mono);font-size:.8rem;color:var(--green);
+  opacity:0;margin:.15rem 0;letter-spacing:.05em;
+  animation:bootAppear .1s forwards;
+  text-shadow:0 0 8px var(--green);
+}
+@keyframes bootAppear{to{opacity:1}}
+.boot-cursor{
+  display:inline-block;width:8px;height:14px;
+  background:var(--green);animation:blink .7s step-end infinite;
+  margin-left:4px;vertical-align:middle;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+#bootEnter{
+  margin-top:2rem;padding:.6rem 2rem;
+  border:1px solid var(--green);background:none;
+  color:var(--green);font-family:var(--mono);font-size:.85rem;
+  cursor:pointer;letter-spacing:.2em;text-transform:uppercase;
+  opacity:0;transition:all .2s;
+  text-shadow:0 0 8px var(--green);
+  box-shadow:0 0 12px var(--green-dim);
+}
+#bootEnter:hover{background:var(--green-muted);box-shadow:0 0 20px var(--green-dim)}
+#bootEnter.visible{opacity:1}
+
+/* MAIN */
+#main{display:none}
+
+/* SIDEBAR NAV */
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:220px;
+  background:var(--surface);border-right:1px solid var(--border);
+  padding:1.5rem 0;z-index:100;overflow-y:auto;
+}
+.sidebar::-webkit-scrollbar{width:2px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--green-dim)}
+.sidebar-logo{
+  padding:0 1.25rem 1.5rem;
+  border-bottom:1px solid var(--border);margin-bottom:1rem;
+}
+.logo-title{font-size:.75rem;letter-spacing:.2em;color:var(--green);text-transform:uppercase}
+.logo-sub{font-size:.6rem;color:var(--text-dim);margin-top:.25rem;letter-spacing:.1em}
+.nav-item{
+  display:block;padding:.5rem 1.25rem;font-size:.65rem;
+  letter-spacing:.1em;color:var(--text-dim);cursor:pointer;
+  transition:all .15s;border-left:2px solid transparent;
+  text-transform:uppercase;text-decoration:none;
+}
+.nav-item:hover{color:var(--green);background:var(--green-muted)}
+.nav-item.active{color:var(--green);border-left-color:var(--green);background:var(--green-muted)}
+.nav-section{
+  padding:.75rem 1.25rem .25rem;font-size:.55rem;
+  letter-spacing:.25em;color:var(--text-muted);text-transform:uppercase;
+}
+.nav-progress{
+  padding:.75rem 1.25rem;margin-top:1rem;
+  border-top:1px solid var(--border);
+}
+.progress-label{font-size:.55rem;letter-spacing:.15em;color:var(--text-muted);margin-bottom:.5rem}
+.progress-bar{height:2px;background:var(--surface2);border-radius:1px}
+.progress-fill{height:100%;background:var(--green);border-radius:1px;transition:width .5s ease;width:0%}
+.progress-pct{font-size:.6rem;color:var(--text-dim);margin-top:.35rem}
+
+/* CONTENT */
+.content{margin-left:220px;min-height:100vh;padding:3rem 4rem 8rem}
+.content::-webkit-scrollbar{width:4px}
+
+/* SECTIONS */
+.chapter{
+  max-width:680px;margin:0 auto 8rem;
+  opacity:0;transform:translateY(20px);transition:opacity .6s,transform .6s;
+}
+.chapter.visible{opacity:1;transform:translateY(0)}
+
+/* COVER */
+.cover{
+  min-height:90vh;display:flex;flex-direction:column;
+  justify-content:center;padding:4rem 0;
+}
+.cover-eyebrow{
+  font-size:.65rem;letter-spacing:.4em;color:var(--green);
+  text-transform:uppercase;margin-bottom:2rem;
+  text-shadow:0 0 10px var(--green-dim);
+}
+.cover-title{
+  font-family:var(--serif);font-size:4rem;font-weight:300;
+  line-height:1.1;color:#e8e8e8;margin-bottom:.5rem;
+}
+.cover-title em{color:var(--green);font-style:italic}
+.cover-subtitle{
+  font-family:var(--serif);font-size:1.4rem;font-weight:300;
+  font-style:italic;color:var(--gold);margin-bottom:3rem;
+}
+.cover-meta{
+  font-size:.65rem;letter-spacing:.2em;color:var(--text-dim);
+  border-top:1px solid var(--border);padding-top:1.5rem;
+  display:flex;gap:2rem;flex-wrap:wrap;
+}
+.cover-divider{
+  font-size:.65rem;color:var(--green-dim);letter-spacing:.1em;
+  margin:1.5rem 0;font-family:var(--mono);
+}
+
+/* TERMINAL BLOCK */
+.terminal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:4px;margin:2rem 0;overflow:hidden;
+}
+.terminal-header{
+  display:flex;align-items:center;gap:.5rem;
+  padding:.6rem 1rem;background:var(--surface2);border-bottom:1px solid var(--border);
+}
+.term-dot{width:8px;height:8px;border-radius:50%}
+.term-dot.red{background:#ff5f57}
+.term-dot.yellow{background:#febc2e}
+.term-dot.green{background:#28c840}
+.term-title{font-size:.6rem;color:var(--text-dim);margin-left:.5rem;letter-spacing:.1em}
+.terminal-body{padding:1.25rem 1.5rem;font-size:.8rem;line-height:1.9}
+.t-prompt{color:var(--green)}
+.t-cmd{color:var(--text)}
+.t-out{color:var(--text-dim);display:block;margin-top:.15rem}
+.t-err{color:var(--red)}
+.t-warn{color:var(--gold)}
+.t-comment{color:var(--text-muted)}
+.t-highlight{color:var(--cyan);text-shadow:0 0 8px var(--cyan-dim)}
+.t-line{margin:.2rem 0}
+
+/* PROSE BLOCKS */
+.prose{
+  font-family:var(--serif);font-size:1.15rem;
+  line-height:1.85;color:#d0cdc8;margin:1.5rem 0;
+  font-weight:300;
+}
+.prose em{color:var(--gold);font-style:italic}
+.prose strong{color:var(--green);font-weight:400;font-family:var(--mono);font-size:.9rem}
+
+.en-prose{
+  font-family:var(--space);font-size:.85rem;
+  line-height:1.9;color:var(--text-dim);
+  margin:1.5rem 0;padding-left:1.5rem;
+  border-left:2px solid var(--green-dim);
+  font-style:italic;
+}
+
+/* CODE BLOCK */
+.code-block{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:4px;padding:1.25rem 1.5rem;
+  margin:1.5rem 0;font-size:.8rem;line-height:1.8;
+  overflow-x:auto;
+}
+.c-keyword{color:#c792ea}
+.c-string{color:var(--gold)}
+.c-comment{color:var(--text-muted);font-style:italic}
+.c-fn{color:var(--cyan)}
+.c-num{color:var(--green)}
+.c-type{color:#ff9d00}
+
+/* GLITCH TEXT */
+.glitch{
+  position:relative;display:inline-block;
+  color:var(--green);
+}
+.glitch::before,.glitch::after{
+  content:attr(data-text);position:absolute;top:0;left:0;
+  width:100%;height:100%;
+}
+.glitch::before{color:var(--red);animation:glitch1 3s infinite;clip-path:polygon(0 0,100% 0,100% 35%,0 35%)}
+.glitch::after{color:var(--cyan);animation:glitch2 3s infinite;clip-path:polygon(0 65%,100% 65%,100% 100%,0 100%)}
+@keyframes glitch1{0%,90%,100%{transform:none;opacity:0}92%{transform:skew(-2deg) translateX(-2px);opacity:.8}95%{transform:skew(1deg) translateX(1px);opacity:.6}}
+@keyframes glitch2{0%,88%,100%{transform:none;opacity:0}90%{transform:skew(2deg) translateX(2px);opacity:.7}94%{transform:skew(-1deg) translateX(-1px);opacity:.5}}
+
+/* AXIOM */
+.axiom{
+  border:1px solid var(--gold-dim);border-radius:4px;
+  padding:1.5rem 2rem;margin:2rem 0;
+  background:linear-gradient(135deg,var(--gold-dim),transparent);
+  position:relative;
+}
+.axiom::before{
+  content:'AXIOM';position:absolute;top:-.5rem;left:1rem;
+  font-size:.55rem;letter-spacing:.3em;color:var(--gold);
+  background:var(--void);padding:0 .5rem;
+}
+.axiom-text{
+  font-family:var(--serif);font-size:1.2rem;font-weight:300;
+  font-style:italic;color:var(--gold);line-height:1.7;
+}
+.axiom-en{font-size:.8rem;color:var(--text-dim);margin-top:.75rem;font-family:var(--space);font-style:italic}
+
+/* DIVIDER */
+.section-div{
+  text-align:center;margin:3rem 0;color:var(--text-muted);
+  font-size:.7rem;letter-spacing:.3em;
+}
+
+/* CHAPTER HEADER */
+.ch-number{font-size:.6rem;letter-spacing:.4em;color:var(--green);text-transform:uppercase;margin-bottom:.75rem}
+.ch-title{font-family:var(--serif);font-size:2.2rem;font-weight:300;color:#e8e8e8;margin-bottom:.35rem}
+.ch-en{font-family:var(--space);font-size:.8rem;color:var(--text-dim);margin-bottom:2rem;font-style:italic}
+
+/* SCHEMA / DIAGRAM */
+.schema{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:4px;padding:1.5rem;margin:2rem 0;font-size:.75rem;
+}
+.schema-title{color:var(--cyan);letter-spacing:.2em;font-size:.65rem;text-transform:uppercase;margin-bottom:1rem}
+.schema-row{display:flex;align-items:center;gap:.75rem;margin:.4rem 0}
+.schema-node{
+  padding:.3rem .7rem;border:1px solid;border-radius:3px;
+  font-size:.7rem;white-space:nowrap;
+}
+.node-ego{border-color:var(--red);color:var(--red)}
+.node-sys{border-color:var(--cyan);color:var(--cyan)}
+.node-con{border-color:var(--green);color:var(--green)}
+.node-void{border-color:var(--text-muted);color:var(--text-muted)}
+.schema-arrow{color:var(--text-muted);font-size:1rem}
+.schema-label{color:var(--text-dim);font-size:.65rem;font-style:italic}
+
+/* FOOTNOTE */
+.footnote{
+  font-size:.7rem;color:var(--text-muted);border-top:1px solid var(--border);
+  padding-top:.75rem;margin-top:2rem;line-height:1.6;font-family:var(--space);
+}
+
+/* READING PROGRESS */
+#readingProgress{
+  position:fixed;top:0;left:0;right:0;height:2px;
+  background:transparent;z-index:200;
+}
+#readingBar{
+  height:100%;background:var(--green);width:0%;
+  transition:width .1s;box-shadow:0 0 8px var(--green);
+}
+
+/* SCROLL TO TOP */
+#scrollTop{
+  position:fixed;bottom:2rem;right:2rem;z-index:100;
+  width:40px;height:40px;background:var(--surface);
+  border:1px solid var(--border);border-radius:4px;
+  color:var(--green);font-size:1rem;cursor:pointer;
+  display:none;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+#scrollTop:hover{background:var(--green-muted);box-shadow:0 0 12px var(--green-dim)}
+#scrollTop.visible{display:flex}
+</style>
+</head>
+<body>
+
+<!-- READING PROGRESS -->
+<div id="readingProgress"><div id="readingBar"></div></div>
+
+<!-- BOOT SCREEN -->
+<div id="boot">
+  <div id="bootLines"></div>
+  <button id="bootEnter" onclick="enterWorld()">[ iniciar ]</button>
+</div>
+
+<!-- MAIN EBOOK -->
+<div id="main">
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-title">Synth World</div>
+      <div class="logo-sub">of the ego · v1.0</div>
+    </div>
+    <div class="nav-section">Prólogo</div>
+    <a class="nav-item active" onclick="scrollTo('cover')">// boot sequence</a>
+    <div class="nav-section">Parte I · El Sistema</div>
+    <a class="nav-item" onclick="scrollTo('ch1')">01 · Arquitecto Ciego</a>
+    <a class="nav-item" onclick="scrollTo('ch2')">02 · El Código del Yo</a>
+    <a class="nav-item" onclick="scrollTo('ch3')">03 · Loops Eternos</a>
+    <div class="nav-section">Parte II · Glitch</div>
+    <a class="nav-item" onclick="scrollTo('ch4')">04 · Error 404: Realidad</a>
+    <a class="nav-item" onclick="scrollTo('ch5')">05 · El Despertar del Bug</a>
+    <div class="nav-section">Parte III · Reescritura</div>
+    <a class="nav-item" onclick="scrollTo('ch6')">06 · Fork del Alma</a>
+    <a class="nav-item" onclick="scrollTo('ch7')">07 · Nuevo Runtime</a>
+    <a class="nav-item" onclick="scrollTo('epilogo')">// epilogue</a>
+    <div class="nav-progress">
+      <div class="progress-label">lectura completada</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-pct" id="progressPct">0%</div>
+    </div>
+  </nav>
+
+  <main class="content" id="contentArea">
+
+    <!-- COVER -->
+    <section class="chapter" id="cover">
+      <div class="cover">
+        <div class="cover-eyebrow">Sacred · Códice Digital · Edición Fundacional</div>
+        <div class="cover-title">Synth World<br>of <em>The Ego</em></div>
+        <div class="cover-subtitle">El arquitecto inconsciente de tu realidad</div>
+        <div class="cover-divider">[ INITIALIZING CONSCIOUSNESS MODULE... ]</div>
+        <div class="terminal">
+          <div class="terminal-header">
+            <div class="term-dot red"></div><div class="term-dot yellow"></div><div class="term-dot green"></div>
+            <span class="term-title">ego_runtime.sh · SYSTEM BOOT</span>
+          </div>
+          <div class="terminal-body">
+            <div class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">sudo init ego_process --mode=unconscious</span></div>
+            <span class="t-out">Loading identity matrix... <span class="t-highlight">✓</span></span>
+            <span class="t-out">Mounting fear_architecture... <span class="t-highlight">✓</span></span>
+            <span class="t-out">Injecting narrative_loop... <span class="t-highlight">✓</span></span>
+            <span class="t-out t-warn">WARNING: architect_mode = HIDDEN from user</span>
+            <span class="t-out t-warn">WARNING: user believes they are the architect</span>
+            <span class="t-out t-comment"># The ego does not announce itself.</span>
+            <span class="t-out t-comment"># It simply begins building.</span>
+            <div class="t-line" style="margin-top:.5rem"><span class="t-prompt">$ </span><span class="t-cmd">echo $WHO_IS_BUILDING</span></div>
+            <span class="t-out t-err">undefined</span>
+          </div>
+        </div>
+        <div class="prose">
+          Este libro es una simulación.<br>
+          No de un mundo distante — <em>de este.</em><br>
+          Del tuyo. Del que creíste elegir.
+        </div>
+        <div class="cover-meta">
+          <span>Diego Vera · Sacred</span>
+          <span>Formato híbrido · Bilingüe</span>
+          <span>Consciencia · Tecnología · Hermetismo</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPÍTULO 1 -->
+    <section class="chapter" id="ch1">
+      <div class="ch-number">// Parte I · Capítulo 01</div>
+      <div class="ch-title">Arquitecto Ciego</div>
+      <div class="ch-en">The Blind Architect</div>
+
+      <div class="prose">
+        Antes de que abras los ojos cada mañana, <em>algo ya está trabajando.</em><br>
+        Antes de que elijas tu primera palabra, la primera ha sido escrita.<br>
+        Hay un arquitecto en ti que no duerme — que nunca ha dormido —<br>
+        y que lleva décadas construyendo el mundo que experimentas<br>
+        sin que jamás le hayas dado acceso consciente.
+      </div>
+
+      <div class="en-prose">
+        Before you wake, the blueprint is already drawn. The ego does not wait for permission. It precedes you — into every room, every conversation, every dream. It is the first filter through which reality must pass.
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="term-dot red"></div><div class="term-dot yellow"></div><div class="term-dot green"></div>
+          <span class="term-title">ego_architect.py · PROCESS TRACE</span>
+        </div>
+        <div class="terminal-body">
+          <div class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">trace --process ego --verbose</span></div>
+          <span class="t-out t-comment"># Trazando arquitecto inconsciente...</span>
+          <span class="t-out"><span class="t-highlight">PID 001</span> · perception_filter() · filtrando 11M bits/seg → entregando 40 bits</span>
+          <span class="t-out"><span class="t-highlight">PID 002</span> · narrative_engine() · construyendo historia coherente del caos</span>
+          <span class="t-out"><span class="t-highlight">PID 003</span> · identity_renderer() · proyectando "yo" estable sobre flujo inestable</span>
+          <span class="t-out"><span class="t-highlight">PID 004</span> · reality_compiler() · traduciendo data cruda a experiencia subjetiva</span>
+          <span class="t-out t-warn">ALERT: user has no visibility into PIDs 001-004</span>
+          <span class="t-out t-warn">ALERT: user attributes all output to "free will"</span>
+        </div>
+      </div>
+
+      <div class="axiom">
+        <div class="axiom-text">El ego no es el enemigo. Es el ingeniero que olvidó mostrarle los planos al dueño de la casa.</div>
+        <div class="axiom-en">The ego is not the enemy. It is the engineer who forgot to show the blueprints to the homeowner.</div>
+      </div>
+
+      <div class="prose">
+        El sistema nervioso humano procesa <strong>11,000,000 bits por segundo.</strong><br>
+        La consciencia recibe <strong>40.</strong><br>
+        ¿Quién decide cuáles cuarenta?<br><br>
+        El arquitecto.<br>
+        Tu ego. Construyendo en silencio.<br>
+        <em>Siempre ha sido él.</em>
+      </div>
+
+      <div class="schema">
+        <div class="schema-title">// diagrama · flujo de construcción de realidad</div>
+        <div class="schema-row">
+          <div class="schema-node node-sys">REALIDAD CRUDA</div>
+          <div class="schema-arrow">→</div>
+          <div class="schema-node node-ego">EGO FILTER</div>
+          <div class="schema-arrow">→</div>
+          <div class="schema-node node-con">EXPERIENCIA</div>
+          <div class="schema-label">lo que percibes</div>
+        </div>
+        <div class="schema-row" style="margin-top:.75rem">
+          <div class="schema-node node-void">11,000,000 bits</div>
+          <div class="schema-arrow">→</div>
+          <div class="schema-node node-ego">SELECCIÓN INCONSCIENTE</div>
+          <div class="schema-arrow">→</div>
+          <div class="schema-node node-con">40 bits</div>
+          <div class="schema-label">tu "realidad"</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPÍTULO 2 -->
+    <section class="chapter" id="ch2">
+      <div class="ch-number">// Parte I · Capítulo 02</div>
+      <div class="ch-title">El Código del Yo</div>
+      <div class="ch-en">The Source Code of Self</div>
+
+      <div class="prose">
+        Todo sistema tiene código fuente.<br>
+        El tuyo fue escrito antes de que pudieras leerlo.<br>
+        <em>Antes de que supieras que existía un código.</em><br><br>
+        Los primeros años son el IDE donde se escriben las funciones base —<br>
+        las que después correrán en background,<br>
+        invisibles, perpetuas, determinantes.
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// ego_core.js · archivo de origen · versión: infancia</span>
+
+<span class="c-keyword">class</span> <span class="c-type">Ego</span> {
+  <span class="c-fn">constructor</span>(environment, caregivers, wounds) {
+    <span class="c-keyword">this</span>.identity = <span class="c-fn">buildFrom</span>(caregivers.expectations);
+    <span class="c-keyword">this</span>.fears = <span class="c-fn">compile</span>(wounds.unprocessed);
+    <span class="c-keyword">this</span>.desires = <span class="c-fn">invert</span>(<span class="c-keyword">this</span>.fears); <span class="c-comment">// quieres lo que te faltó</span>
+    <span class="c-keyword">this</span>.narrative = <span class="c-fn">autoGenerate</span>(); <span class="c-comment">// historia coherente del caos</span>
+    <span class="c-keyword">this</span>.architect_mode = <span class="c-string">"hidden"</span>; <span class="c-comment">// siempre oculto</span>
+  }
+
+  <span class="c-fn">buildReality</span>(incoming_data) {
+    <span class="c-keyword">return</span> incoming_data
+      .<span class="c-fn">filter</span>(x => x.<span class="c-fn">matches</span>(<span class="c-keyword">this</span>.narrative))
+      .<span class="c-fn">distort</span>(<span class="c-keyword">this</span>.fears)
+      .<span class="c-fn">label</span>(<span class="c-string">"objective reality"</span>); <span class="c-comment">// el gran error</span>
+  }
+}
+
+<span class="c-comment">// Este objeto corre desde tu primer recuerdo.</span>
+<span class="c-comment">// Nunca fue reiniciado.</span>
+<span class="c-comment">// Nunca pidió tu permiso.</span>
+</div>
+
+      <div class="en-prose">
+        The source code of the self is not written in logic. It is written in sensation — in the body's first encounters with love, with absence, with danger. By the time language arrives, the architecture is already built. You do not choose your operating system. You inherit it. And then you spend a lifetime mistaking the output for truth.
+      </div>
+
+      <div class="axiom">
+        <div class="axiom-text">No eres tus pensamientos. Eres el sistema que los genera — y ese sistema fue programado sin tu consentimiento.</div>
+        <div class="axiom-en">You are not your thoughts. You are the system that generates them — and that system was programmed without your consent.</div>
+      </div>
+
+      <div class="prose">
+        La pregunta no es <em>"¿quién soy?"</em><br>
+        La pregunta es <em>"¿quién escribió este código — y puedo reescribirlo?"</em>
+      </div>
+    </section>
+
+    <!-- CAPÍTULO 3 -->
+    <section class="chapter" id="ch3">
+      <div class="ch-number">// Parte I · Capítulo 03</div>
+      <div class="ch-title">Loops Eternos</div>
+      <div class="ch-en">Eternal Loops</div>
+
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="term-dot red"></div><div class="term-dot yellow"></div><div class="term-dot green"></div>
+          <span class="term-title">loop_detector.sh · ANÁLISIS DE PATRONES</span>
+        </div>
+        <div class="terminal-body">
+          <div class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">detect_loops --user=self --depth=lifetime</span></div>
+          <span class="t-out t-highlight">LOOP #1 · "La relación equivocada"</span>
+          <span class="t-out t-comment">  · Pattern: atracción → apego → abandono → atracción</span>
+          <span class="t-out t-comment">  · Iterations: innumerables · Status: RUNNING</span>
+          <span class="t-out t-highlight">LOOP #2 · "El éxito que nunca alcanza"</span>
+          <span class="t-out t-comment">  · Pattern: meta → logro → vacío → nueva meta</span>
+          <span class="t-out t-comment">  · Iterations: toda la carrera · Status: RUNNING</span>
+          <span class="t-out t-highlight">LOOP #3 · "La conversación que no termina"</span>
+          <span class="t-out t-comment">  · Pattern: herida → defensa → distancia → herida</span>
+          <span class="t-out t-comment">  · Iterations: con cada persona cercana · Status: RUNNING</span>
+          <span class="t-out t-warn">WARNING: user identifies loops as "bad luck" or "fate"</span>
+          <span class="t-out t-warn">WARNING: architect remains undetected · continuando construcción</span>
+        </div>
+      </div>
+
+      <div class="prose">
+        Un loop no se rompe ignorándolo.<br>
+        Un loop no se rompe sufriéndolo más intensamente.<br>
+        Un loop se rompe cuando <em>el sistema que lo genera</em> es visto.<br><br>
+        No la conducta — el código.<br>
+        No el síntoma — el arquitecto.
+      </div>
+
+      <div class="en-prose">
+        The ego builds in circles because it knows no other shape. Its foundation is repetition disguised as learning. Each loop feels different from the outside — different person, different city, different dream — but the underlying process is identical. Until you can read the source code, you will keep printing the same output with different variable names.
+      </div>
+
+      <div class="section-div">· · ·</div>
+    </section>
+
+    <!-- CAPÍTULO 4 -->
+    <section class="chapter" id="ch4">
+      <div class="ch-number">// Parte II · Capítulo 04</div>
+      <div class="ch-title">Error 404: Realidad</div>
+      <div class="ch-en">Error 404: Reality Not Found</div>
+
+      <div class="prose">
+        Hay momentos en que el sistema falla.<br>
+        Una pérdida que no entra en la narrativa.<br>
+        Una verdad que el filtro no puede distorsionar.<br>
+        Un silencio que el ruido no puede cubrir.<br><br>
+        <em>Eso es el glitch.</em><br>
+        Y el glitch es sagrado.
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="term-dot red"></div><div class="term-dot yellow"></div><div class="term-dot green"></div>
+          <span class="term-title">reality_check.exe · FATAL ERROR</span>
+        </div>
+        <div class="terminal-body">
+          <div class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">run reality_check --mode=honest</span></div>
+          <span class="t-out t-err">EXCEPTION: NarrativeCollapse at line 7,340</span>
+          <span class="t-out t-err">EXCEPTION: IdentityMatrix.corrupt() — ego boundary failure</span>
+          <span class="t-out t-err">EXCEPTION: Control.lost() — architect exposed</span>
+          <span class="t-out" style="margin-top:.5rem">Stack trace:</span>
+          <span class="t-out t-comment">  at grief() → identity dissolution</span>
+          <span class="t-out t-comment">  at failure() → narrative_engine.crash()</span>
+          <span class="t-out t-comment">  at love.real() → filter.bypass()</span>
+          <span class="t-out t-warn" style="margin-top:.5rem">SYSTEM RECOMMENDATION: reboot with elevated privileges</span>
+          <span class="t-out t-highlight">CONSCIOUSNESS RECOMMENDATION: do not reboot · stay in the crash</span>
+        </div>
+      </div>
+
+      <div class="axiom">
+        <div class="axiom-text">El colapso del ego no es el fin de ti. Es el fin de la versión de ti que el ego construyó sin preguntarte.</div>
+        <div class="axiom-en">The collapse of the ego is not the end of you. It is the end of the version of you the ego built without asking.</div>
+      </div>
+
+      <div class="en-prose">
+        Every breakdown is a breakthrough with bad branding. The system crashes so that something beneath the system can finally speak. In the silence after the collapse — before the ego reassembles — there is a window. Brief. Luminous. That is the moment this book is written for.
+      </div>
+    </section>
+
+    <!-- CAPÍTULO 5 -->
+    <section class="chapter" id="ch5">
+      <div class="ch-number">// Parte II · Capítulo 05</div>
+      <div class="ch-title">El Despertar del Bug</div>
+      <div class="ch-en">The Awakening of the Bug</div>
+
+      <div class="prose">
+        Llamamos <em>"crisis"</em> al momento en que el sistema muestra sus costuras.<br>
+        Llamamos <em>"depresión"</em> al estado en que la narrativa ya no funciona.<br>
+        Llamamos <em>"pérdida"</em> a cuando la arquitectura se derrumba.<br><br>
+        Pero el sistema que falla <strong>es el ego.</strong><br>
+        Y tú — el que observa el fallo — no eres el sistema.
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// insight.js · el momento del bug consciente</span>
+
+<span class="c-keyword">function</span> <span class="c-fn">awaken</span>(crisis) {
+  <span class="c-keyword">const</span> observer = crisis.<span class="c-fn">getWitness</span>(); <span class="c-comment">// el que ve el dolor</span>
+  <span class="c-keyword">const</span> ego = crisis.<span class="c-fn">getProcessor</span>(); <span class="c-comment">// el que siente el dolor</span>
+
+  <span class="c-comment">// Son diferentes.</span>
+  <span class="c-comment">// Siempre lo han sido.</span>
+  <span class="c-comment">// El despertar es ver la diferencia.</span>
+
+  <span class="c-keyword">if</span> (observer !== ego) {
+    <span class="c-keyword">return</span> <span class="c-string">"eres libre"</span>; <span class="c-comment">// no del dolor — del sistema</span>
+  }
+}
+
+<span class="c-comment">// El bug no eres tú.</span>
+<span class="c-comment">// El bug ES el ego operando sin supervisión.</span>
+<span class="c-comment">// El despertar es darte cuenta de que puedes supervisar.</span>
+</div>
+
+      <div class="prose">
+        El observador no sufre de la misma manera.<br>
+        El observador <em>ve</em> el sufrimiento.<br>
+        Y en ese ver — un milímetro de espacio —<br>
+        nace la posibilidad de algo diferente.
+      </div>
+
+      <div class="section-div">· · ·</div>
+    </section>
+
+    <!-- CAPÍTULO 6 -->
+    <section class="chapter" id="ch6">
+      <div class="ch-number">// Parte III · Capítulo 06</div>
+      <div class="ch-title">Fork del Alma</div>
+      <div class="ch-en">Soul Fork</div>
+
+      <div class="en-prose">
+        In version control, a fork is not a betrayal of the original. It is an acknowledgment that the original has limits — and that something new must branch from it to grow beyond those limits. Forking the ego is not destruction. It is evolution with memory intact.
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="term-dot red"></div><div class="term-dot yellow"></div><div class="term-dot green"></div>
+          <span class="term-title">git_soul.sh · FORK PROCESS</span>
+        </div>
+        <div class="terminal-body">
+          <div class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">git fork ego_v1.0 --branch=conscious_self</span></div>
+          <span class="t-out">Forking identity repository...</span>
+          <span class="t-out t-highlight">Preserving: experiencias, heridas, sabiduría ganada</span>
+          <span class="t-out t-highlight">Preserving: amor, conexión, memoria</span>
+          <span class="t-out" style="color:var(--red)">Releasing: narrativas de víctima</span>
+          <span class="t-out" style="color:var(--red)">Releasing: loops de miedo heredados</span>
+          <span class="t-out" style="color:var(--red)">Releasing: identidad basada en heridas</span>
+          <span class="t-out t-highlight" style="margin-top:.5rem">Branch "conscious_self" created successfully</span>
+          <span class="t-out t-comment"># Esto no es una operación de un solo día.</span>
+          <span class="t-out t-comment"># Es un commit a la vez.</span>
+        </div>
+      </div>
+
+      <div class="axiom">
+        <div class="axiom-text">Hacer un fork de ti mismo no es traicionar quien eras. Es honrar lo que sobreviviste lo suficiente como para ir más allá.</div>
+        <div class="axiom-en">Forking yourself is not betraying who you were. It is honoring what you survived enough to grow beyond.</div>
+      </div>
+    </section>
+
+    <!-- CAPÍTULO 7 -->
+    <section class="chapter" id="ch7">
+      <div class="ch-number">// Parte III · Capítulo 07</div>
+      <div class="ch-title">Nuevo Runtime</div>
+      <div class="ch-en">New Runtime</div>
+
+      <div class="prose">
+        Un nuevo runtime no significa ausencia de ego.<br>
+        Significa un ego <em>visto.</em><br>
+        Un arquitecto que sabe que es visto.<br>
+        Y que por primera vez — trabaja con el dueño de la casa,<br>
+        no a sus espaldas.
+      </div>
+
+      <div class="code-block">
+<span class="c-comment">// new_runtime.js · ego consciente</span>
+
+<span class="c-keyword">class</span> <span class="c-type">ConsciousEgo</span> <span class="c-keyword">extends</span> <span class="c-type">Ego</span> {
+  <span class="c-fn">constructor</span>() {
+    <span class="c-keyword">super</span>();
+    <span class="c-keyword">this</span>.architect_mode = <span class="c-string">"visible"</span>; <span class="c-comment">// el cambio fundamental</span>
+    <span class="c-keyword">this</span>.observer = <span class="c-keyword">new</span> <span class="c-type">Witness</span>(); <span class="c-comment">// el que ve al arquitecto</span>
+  }
+
+  <span class="c-fn">buildReality</span>(incoming_data) {
+    <span class="c-keyword">const</span> raw = incoming_data.<span class="c-fn">unfiltered</span>();
+    <span class="c-keyword">const</span> proposed = <span class="c-keyword">super</span>.<span class="c-fn">buildReality</span>(raw);
+
+    <span class="c-comment">// Nuevo paso: consultar al observador</span>
+    <span class="c-keyword">return</span> <span class="c-keyword">this</span>.observer.<span class="c-fn">review</span>(proposed, {
+      question: <span class="c-string">"¿esto es verdad o es el miedo construyendo?"</span>
+    });
+  }
+}
+
+<span class="c-comment">// No perfección — conciencia.</span>
+<span class="c-comment">// No ausencia de ego — presencia del testigo.</span>
+<span class="c-comment">// Eso es el nuevo runtime.</span>
+</div>
+
+      <div class="en-prose">
+        The new runtime does not promise silence. It does not promise the end of fear, or grief, or desire. It promises something rarer: the ability to watch the architect at work — and occasionally, to hand it new blueprints drawn by something deeper than survival.
+      </div>
+
+      <div class="axiom">
+        <div class="axiom-text">La iluminación no es apagar el ego. Es encender la luz en el cuarto donde el ego siempre ha construido en la oscuridad.</div>
+        <div class="axiom-en">Enlightenment is not turning off the ego. It is turning on the light in the room where the ego has always built in the dark.</div>
+      </div>
+    </section>
+
+    <!-- EPÍLOGO -->
+    <section class="chapter" id="epilogo">
+      <div class="ch-number">// Epilogue · Cierre del Sistema</div>
+      <div class="ch-title">Shutdown Sequence</div>
+
+      <div class="terminal">
+        <div class="terminal-header">
+          <div class="term-dot red"></div><div class="term-dot yellow"></div><div class="term-dot green"></div>
+          <span class="term-title">epilogue.sh · CLOSING SEQUENCE</span>
+        </div>
+        <div class="terminal-body">
+          <div class="t-line"><span class="t-prompt">$ </span><span class="t-cmd">sudo shutdown ego --mode=conscious --save-state</span></div>
+          <span class="t-out">Saving experiencias... <span class="t-highlight">✓</span></span>
+          <span class="t-out">Saving amor adquirido... <span class="t-highlight">✓</span></span>
+          <span class="t-out">Saving heridas integradas... <span class="t-highlight">✓</span></span>
+          <span class="t-out t-comment"># No se elimina el ego.</span>
+          <span class="t-out t-comment"># Se integra al sistema mayor.</span>
+          <span class="t-out" style="margin-top:.5rem">Transitioning to: <span class="t-highlight">conscious_architecture_mode</span></span>
+          <span class="t-out">Architect now operating with: owner awareness</span>
+          <span class="t-out t-highlight" style="margin-top:.5rem">Synth World of The Ego · session complete</span>
+          <span class="t-out t-comment"># El mundo sintético no desaparece.</span>
+          <span class="t-out t-comment"># Aprendes a verlo como lo que es:</span>
+          <span class="t-out t-comment"># una construcción — tuya — que ahora puedes reescribir.</span>
+        </div>
+      </div>
+
+      <div class="prose">
+        Llevas este libro en ti desde antes de leerlo.<br>
+        Lo que cambió no es el código —<br>
+        <em>es que ahora sabes que hay código.</em><br><br>
+        Y eso — solamente eso —<br>
+        es el principio de la libertad.
+      </div>
+
+      <div class="en-prose">
+        You did not come here to become someone else. You came here to finally meet who you have always been — beneath the architecture, beneath the loops, beneath the architect who built everything in the dark. That being does not need to be programmed. It only needs to be remembered.
+      </div>
+
+      <div class="axiom">
+        <div class="axiom-text">El Synth World of The Ego termina donde comienza el tuyo real — escrito no por el miedo, sino por lo que en ti nunca fue construido porque siempre estuvo ahí.</div>
+        <div class="axiom-en">The Synth World of The Ego ends where your real one begins — written not by fear, but by what in you was never built because it was always already there.</div>
+      </div>
+
+      <div class="section-div">· · · FIN · END · · ·</div>
+
+      <div class="footnote">
+        Synth World of The Ego · Diego Vera · Sacred · Edición Fundacional<br>
+        Este códice es un NFT de edición limitada en la red Base (Ethereum L2).<br>
+        La propiedad es tuya. La transformación también.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<button id="scrollTop" onclick="document.getElementById('contentArea').scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// BOOT SEQUENCE
+const bootLines=[
+  '> SACRED OS v1.0 · initializing...',
+  '> Loading consciousness_framework...',
+  '> Mounting ego_analysis module...',
+  '> Detecting architect processes...',
+  '> WARNING: architect operating at 97% capacity',
+  '> WARNING: user awareness: 3%',
+  '> Preparing intervention protocol...',
+  '> Loading Synth World of The Ego...',
+  '> Sistema listo. El arquitecto espera.',
+  '> Ready.',
+];
+
+let lineIndex=0;
+function bootNext(){
+  if(lineIndex>=bootLines.length){
+    setTimeout(()=>{document.getElementById('bootEnter').classList.add('visible')},400);
+    return;
+  }
+  const div=document.createElement('div');
+  div.className='boot-line';
+  div.style.animationDelay='0s';
+  div.innerHTML=bootLines[lineIndex];
+  if(lineIndex===bootLines.length-1)div.style.color='#fff';
+  document.getElementById('bootLines').appendChild(div);
+  lineIndex++;
+  setTimeout(bootNext,lineIndex<6?180:lineIndex<9?250:400);
+}
+
+function enterWorld(){
+  const boot=document.getElementById('boot');
+  boot.style.transition='opacity .8s';
+  boot.style.opacity='0';
+  setTimeout(()=>{
+    boot.style.display='none';
+    document.getElementById('main').style.display='block';
+    initObserver();
+    initProgress();
+    setTimeout(()=>{
+      document.querySelectorAll('.chapter')[0].classList.add('visible');
+    },100);
+  },800);
+}
+
+// INTERSECTION OBSERVER
+function initObserver(){
+  const chapters=document.querySelectorAll('.chapter');
+  const navItems=document.querySelectorAll('.nav-item');
+  const ids=['cover','ch1','ch2','ch3','ch4','ch5','ch6','ch7','epilogo'];
+
+  const obs=new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        e.target.classList.add('visible');
+        const idx=ids.indexOf(e.target.id);
+        navItems.forEach(n=>n.classList.remove('active'));
+        if(idx>=0&&navItems[idx])navItems[idx].classList.add('active');
+      }
+    });
+  },{threshold:.15,root:document.getElementById('contentArea')});
+
+  chapters.forEach(c=>obs.observe(c));
+}
+
+// PROGRESS
+function initProgress(){
+  const area=document.getElementById('contentArea');
+  area.addEventListener('scroll',()=>{
+    const scrolled=area.scrollTop;
+    const total=area.scrollHeight-area.clientHeight;
+    const pct=Math.round((scrolled/total)*100);
+    document.getElementById('progressFill').style.width=pct+'%';
+    document.getElementById('progressPct').textContent=pct+'%';
+    document.getElementById('readingBar').style.width=pct+'%';
+    document.getElementById('scrollTop').classList.toggle('visible',scrolled>300);
+  });
+}
+
+function scrollTo(id){
+  const el=document.getElementById(id);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+setTimeout(bootNext,600);
+</script>
+</body>
+</html>
